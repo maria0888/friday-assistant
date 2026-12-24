@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FRIDAY</title>
+<style>
+:root{
+  --bg:#020814; --bg2:#04122b; --line:rgba(80,170,255,.22); --glow:#3aa0ff; --cyan:#7fd8ff;
+  --text:#d8ecff; --dim:#7f9cc0; --card:rgba(8,28,64,.72); --hot:#ff8a5c; --ok:#5ee6a8; --warn:#ffd166;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:radial-gradient(ellipse at 50% 40%,#0a2a66 0%,var(--bg2) 45%,var(--bg) 100%);color:var(--text);
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow:hidden}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:46px 46px;opacity:.28;mask-image:radial-gradient(ellipse at center,#000 30%,transparent 85%)}
+#orb{position:fixed;inset:0;width:100%;height:100%}
+header{position:fixed;top:18px;left:0;right:0;text-align:center;letter-spacing:.6em;font-size:12px;color:var(--cyan);text-transform:uppercase}
+header small{display:block;letter-spacing:.25em;color:var(--dim);margin-top:6px;font-size:11px}
+#status:after{content:"";display:block;width:140px;height:1px;margin:8px auto 0;background:linear-gradient(90deg,transparent,var(--glow),transparent)}
+#mode{position:fixed;top:16px;right:18px;font-size:11px;letter-spacing:.3em;padding:5px 12px;border:1px solid var(--line);border-radius:20px;color:var(--cyan)}
+#caption{display:none;position:fixed;bottom:110px;left:50%;transform:translateX(-50%);width:min(820px,92vw);text-align:center;
+  font-size:clamp(18px,2.3vw,28px);font-weight:600;text-shadow:0 2px 12px #000;min-height:1.4em}
+#cards{position:fixed;inset:0;pointer-events:none}
+.card{position:absolute;width:280px;padding:14px 16px;border:1px solid rgba(120,190,255,.35);border-radius:12px;background:var(--card);
+  backdrop-filter:blur(8px);box-shadow:0 0 0 1px rgba(60,140,255,.08),0 10px 40px rgba(0,40,120,.45),inset 0 0 30px rgba(60,140,255,.08);
+  transition:all .7s cubic-bezier(.2,.8,.2,1);opacity:.55;transform:scale(.92);pointer-events:auto}
+.card.live{opacity:1;transform:scale(1.06);border-color:var(--cyan);box-shadow:0 0 30px rgba(90,180,255,.55),inset 0 0 30px rgba(60,140,255,.15);z-index:3}
+.card h4{margin:0 0 2px;font-size:10px;letter-spacing:.22em;color:var(--dim);text-transform:uppercase;font-weight:600}
+.card h3{margin:0 0 10px;font-size:15px}
+.big{font-size:34px;font-weight:700;line-height:1}
+.row{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:3px 0;border-bottom:1px dashed rgba(120,170,255,.12)}
+.row:last-child{border:0}
+.muted{color:var(--dim);font-size:12px}
+.hot{color:var(--hot)}.ok{color:var(--ok)}.warn{color:var(--warn)}
+.bar{height:6px;border-radius:4px;background:rgba(120,170,255,.15);overflow:hidden;margin:8px 0 4px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--glow),var(--cyan))}
+.funnel .f{display:flex;align-items:center;gap:8px;font-size:12px;margin:3px 0}
+.funnel .f b{display:block;height:8px;border-radius:3px;background:linear-gradient(90deg,#2a7bff,#7fd8ff)}
+#dock{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;width:max-content;max-width:96vw}
+button,.btn{font:inherit;color:var(--text);background:rgba(10,40,90,.7);border:1px solid rgba(120,190,255,.4);border-radius:30px;
+  padding:10px 18px;cursor:pointer;letter-spacing:.05em;text-decoration:none;display:inline-block}
+button:hover,.btn:hover{border-color:var(--cyan);box-shadow:0 0 18px rgba(90,180,255,.4)}
+#mic{width:58px;height:58px;border-radius:50%;padding:0;font-size:22px}
+#mic.on,#btnWake.on{background:#0d4fb3;box-shadow:0 0 30px var(--glow)}
+.badge{display:inline-block;min-width:20px;padding:1px 7px;border-radius:12px;background:var(--hot);color:#111;font-weight:700;font-size:12px;margin-left:6px}
+#drawer{position:fixed;top:0;right:0;height:100%;width:min(520px,100vw);background:rgba(3,14,34,.96);border-left:1px solid var(--line);
+  transform:translateX(100%);transition:transform .35s;z-index:10;display:flex;flex-direction:column}
+#drawer.open{transform:none}
+body.dopen #dock{left:calc((100vw - min(520px,100vw)) / 2);max-width:calc(100vw - min(520px,100vw) - 20px)}
+body.dopen #caption{left:calc((100vw - min(520px,100vw)) / 2)}
+#drawer header{position:static;padding:18px;text-align:left;letter-spacing:.2em;display:flex;justify-content:space-between;align-items:center}
+.tabs{display:flex;gap:6px;padding:0 18px 10px}
+.tabs button{padding:6px 12px;font-size:13px}.tabs button.sel{border-color:var(--cyan);background:#0d3a80}
+#list{overflow:auto;padding:0 18px 30px;flex:1}
+.item{border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0;background:rgba(8,28,64,.6)}
+.item textarea{width:100%;min-height:74px;background:#020c20;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;font-size:14px;margin:8px 0}
+.item .acts{display:flex;gap:8px;flex-wrap:wrap}.item .acts button,.item .acts a{padding:7px 12px;font-size:13px}
+.tag{font-size:11px;padding:2px 8px;border-radius:10px;border:1px solid var(--line);color:var(--cyan);margin-left:4px}
+.msg{font-size:13px;margin:6px 0;padding:7px 10px;border-radius:8px;max-width:88%}
+.msg.in{background:#0b2a55}.msg.out{background:#123e2e;margin-left:auto}
+#login{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(2,8,20,.9);z-index:20}
+#login div{background:var(--card);padding:26px;border:1px solid var(--line);border-radius:14px;width:min(380px,90vw)}
+#login input{width:100%;padding:10px;margin:12px 0;background:#020c20;border:1px solid var(--line);color:var(--text);border-radius:8px;font:inherit}
+#toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:#0d3a80;padding:10px 18px;border-radius:20px;display:none;z-index:30}
+#etapa{position:fixed;left:50%;top:calc(46% + min(20vw,20vh) + 34px);transform:translateX(-50%);text-align:center;z-index:2;pointer-events:none;
+  font-size:14px;letter-spacing:.5px;color:var(--cyan);text-shadow:0 0 12px rgba(90,180,255,.6);transition:opacity .3s;max-width:70vw}
+#passos{position:fixed;left:50%;top:calc(46% + min(20vw,20vh) + 58px);transform:translateX(-50%);z-index:2;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--dim)}
+#passos div{opacity:.75}#passos div.ok:before{content:"✓ ";color:var(--ok)}
+@media (max-width:900px){.card{width:44vw;font-size:12px}.big{font-size:24px}}
+</style>
+</head>
+<body>
+<canvas id="orb"></canvas>
+<header><div id="status">F.R.I.D.A.Y.</div><small id="clock"></small></header>
+<div id="mode">SYNTAX</div>
+<div id="cards"></div>
+<div id="caption"></div>
+<div id="etapa"></div>
+<div id="passos"></div>
+<div id="dock">
+  <button id="btnBrief">▶ Briefing</button>
+  <button id="mic" title="Falar com a FRIDAY">🎙</button>
+  <button id="btnWake" title="Escutar o nome Friday">👂 Escuta</button>
+  <button id="btnConf">Confirmar <span class="badge" id="ccount" style="display:none">0</span></button>
+  <button id="btnSubs">Assinaturas <span class="badge" id="scount" style="display:none">0</span></button>
+  <button id="btnAgenda">Agenda</button>
+  <button id="btnFin">Financeiro</button>
+  <button id="btnPc">PC</button>
+  <button id="btnNav">Navegador <span id="navdot" class="muted">●</span></button>
+  <button id="btnKb">Ensinar</button>
+  <button id="btnVoz" title="Cadastrar a sua voz" style="display:none">🔒 Minha voz</button>
+  <button id="btnAvisos">🔔 <span class="badge" id="acount" style="display:none">0</span></button>
+</div>
+
+<aside id="drawer">
+  <header><span id="dtitle"></span><button onclick="drawer(false)">✕</button></header>
+  <div class="tabs" id="tabs"></div>
+  <div id="list"></div>
+</aside>
+
+<div id="login"><div>
+  <b>Chave de acesso da FRIDAY</b>
+  <div class="muted">É o ADMIN_SECRET do arquivo .env.</div>
+  <input id="keyin" type="password" autocomplete="off" onkeydown="if(event.key==='Enter')saveKey()">
+  <button onclick="saveKey()">Entrar</button>
+</div></div>
+<div id="toast"></div>
+
+<script>
+/* ---------- utilidades ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let KEY = '';
+try { KEY = localStorage.getItem('friday_key') || ''; } catch (e) {}
+function saveKey(){ KEY = $('#keyin').value.trim(); try{localStorage.setItem('friday_key',KEY)}catch(e){}; $('#login').style.display='none'; load(); }
+async function api(path, opts={}){
+  const r = await fetch(path, {...opts, headers:{'Content-Type':'application/json','X-Friday-Key':KEY,...(opts.headers||{})}});
+  if (r.status === 401){ $('#login').style.display='flex'; throw new Error('auth'); }
+  return r.json();
+}
+function toast(t){ const el=$('#toast'); el.textContent=t; el.style.display='block'; clearTimeout(el._t); el._t=setTimeout(()=>el.style.display='none',4000); }
+const money = v => 'R$ ' + Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const ddmm = iso => iso ? iso.slice(8,10)+'/'+iso.slice(5,7) : '—';
+const ago = ts => { if(!ts) return '—'; const m=Math.round((Date.now()/1000-ts)/60); return m<60? m+' min' : m<1440? Math.round(m/60)+' h' : Math.round(m/1440)+' d'; };
+const CONN = {estavel:'<span class="ok">● estável</span>', atencao:'<span class="warn">● atenção</span>', caiu:'<span class="hot">● caiu</span>', desconhecida:'<span class="muted">● sem dados</span>'};
+const inp = (id,ph,v='',type='text')=>`<input id="${id}" type="${type}" placeholder="${esc(ph)}" value="${esc(v)}" style="width:100%;margin:4px 0;padding:8px;background:#020c20;color:var(--text);border:1px solid var(--line);border-radius:8px">`;
+setInterval(()=>{ $('#clock').textContent = new Date().toLocaleString('pt-BR',{weekday:'long',hour:'2-digit',minute:'2-digit',day:'2-digit',month:'long'}); },1000);
+
+/* ---------- orbe ---------- */
+const cv = $('#orb'), ctx = cv.getContext('2d');
+let W, H, energy = .25, targetEnergy = .25, t0 = performance.now();
+let tint = [70,150,255], targetTint = [70,150,255], busy = 0, busyTarget = 0, stepsDone = 0;
+function resize(){ W = cv.width = innerWidth*devicePixelRatio; H = cv.height = innerHeight*devicePixelRatio; }
+addEventListener('resize', resize); resize();
+const loops = Array.from({length:9}, (_,i)=>({ph:Math.random()*6.28, sp:.15+Math.random()*.35, k:[2+i%4,3+(i*7)%5,5+(i*3)%4], a:.5+Math.random()*.5}));
+const dust = Array.from({length:90}, ()=>({a:Math.random()*6.28, r:.2+Math.random()*.9, s:.0005+Math.random()*.002, z:Math.random()}));
+function draw(now){
+  const t = (now - t0)/1000;
+  energy += (targetEnergy - energy)*.06;
+  for (let k=0;k<3;k++) tint[k] += (targetTint[k]-tint[k])*.06;
+  busy += (busyTarget - busy)*.08;
+  const [tr,tg,tb] = tint.map(Math.round);
+  ctx.clearRect(0,0,W,H);
+  const cx = W/2, cy = H*.46, R = Math.min(W,H)*.2;
+  const g = ctx.createRadialGradient(cx,cy,0,cx,cy,R*1.9);
+  g.addColorStop(0,`rgba(${tr*.6|0},${tg*.8|0},${tb},${.18+energy*.25})`); g.addColorStop(1,'rgba(0,20,60,0)');
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,R*1.9,0,6.29); ctx.fill();
+  ctx.globalCompositeOperation='lighter';
+  loops.forEach((L,i)=>{
+    ctx.beginPath();
+    for(let s=0;s<=180;s++){
+      const a = s/180*6.2832;
+      const wob = Math.sin(a*L.k[0]+t*L.sp*3+L.ph)*.08 + Math.sin(a*L.k[1]-t*L.sp*2)*.05 + Math.sin(a*L.k[2]+t*L.sp*5)*.03*(1+energy*3);
+      const r = R*(.82 + i*.035 + wob*(.6+energy*1.4));
+      const x = cx + Math.cos(a+t*.05*(i%2?1:-1))*r, y = cy + Math.sin(a)*r*.96;
+      s? ctx.lineTo(x,y) : ctx.moveTo(x,y);
+    }
+    ctx.closePath();
+    ctx.strokeStyle = `rgba(${Math.min(255,tr+i*12)},${Math.min(255,tg+i*6)},${tb},${.18+L.a*.25+energy*.2})`;
+    ctx.lineWidth = (1+energy*1.6)*devicePixelRatio; ctx.shadowColor=`rgb(${tr},${tg},${tb})`; ctx.shadowBlur=14*devicePixelRatio;
+    ctx.stroke();
+  });
+  ctx.shadowBlur=0;
+  // anel de processamento: gira enquanto ela trabalha; cada etapa concluída acende um ponto
+  if (busy > .02) {
+    const rr = R*1.32, rot = t*2.2;
+    ctx.lineWidth = 3*devicePixelRatio; ctx.lineCap='round';
+    for (let k=0;k<3;k++){
+      ctx.beginPath(); ctx.strokeStyle=`rgba(${tr},${tg},${tb},${(.65-k*.18)*busy})`;
+      ctx.arc(cx,cy,rr,rot+k*2.094,rot+k*2.094+.9); ctx.stroke();
+    }
+    for (let k=0;k<Math.min(stepsDone,12);k++){
+      const a=-1.5708+k*.26; ctx.fillStyle=`rgba(${tr},${tg},${tb},${.9*busy})`;
+      ctx.beginPath(); ctx.arc(cx+Math.cos(a)*rr*1.09, cy+Math.sin(a)*rr*1.09, 3.2*devicePixelRatio, 0, 6.29); ctx.fill();
+    }
+  }
+  dust.forEach(d=>{ d.a+=d.s*(1+energy*4); const r=R*(1.1+d.r); ctx.fillStyle=`rgba(${Math.min(255,tr+60)},${Math.min(255,tg+50)},${tb},${.25+d.z*.5})`;
+    ctx.fillRect(cx+Math.cos(d.a)*r, cy+Math.sin(d.a)*r*.8, 1.6*devicePixelRatio, 1.6*devicePixelRatio); });
+  ctx.globalCompositeOperation='source-over';
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+
+
+
+/* ---------- acompanhamento do processamento ---------- */
+const STAGES = {
+  ouvindo:      {t:'OUVINDO',          c:[80,230,190],  e:.6,  b:0},
+  transcrevendo:{t:'ENTENDENDO',       c:[170,130,255], e:.55, b:1},
+  pensando:     {t:'PENSANDO',         c:[80,150,255],  e:.5,  b:1},
+  ferramenta:   {t:'TRABALHANDO',      c:[255,190,90],  e:.7,  b:1},
+  confirmacao:  {t:'AGUARDANDO VOCÊ',  c:[255,140,90],  e:.6,  b:0},
+  falando:      {t:'FALANDO',          c:[120,200,255], e:1,   b:0},
+  erro:         {t:'SEM RESPOSTA',     c:[255,100,110], e:.3,  b:0},
+  pronto:       {t:'F.R.I.D.A.Y.',     c:[70,150,255],  e:.25, b:0},
+};
+let lastStageText = '', stepList = [];
+function fridayStage(etapa, texto=''){
+  const st = STAGES[etapa] || STAGES.pronto;
+  $('#status').textContent = st.t; targetTint = st.c; targetEnergy = st.e; busyTarget = st.b;
+  const label = texto || ({ouvindo:'Ouvindo a senhora', transcrevendo:'Entendendo o que a senhora disse', pensando:'Pensando'}[etapa] || '');
+  $('#etapa').textContent = label;
+  if (etapa === 'pronto' || etapa === 'falando') { $('#etapa').textContent = ''; }
+  if (texto && texto !== lastStageText && (etapa === 'ferramenta' || etapa === 'confirmacao')) {
+    stepList.push(texto); stepsDone = stepList.length;
+    $('#passos').innerHTML = stepList.slice(-4).map(x=>`<div class="ok">${esc(x)}</div>`).join('');
+  }
+  lastStageText = texto;
+}
+function resetSteps(){ stepList = []; stepsDone = 0; lastStageText = ''; $('#passos').innerHTML = ''; }
+window.fridayStage = fridayStage;
+
+/* ---------- cartões ---------- */
+let DATA = null, seenAlerts = new Set();
+const POS = [{x:3,y:9},{x:74,y:9},{x:3,y:39},{x:74,y:47},{x:39,y:9},{x:3,y:69},{x:74,y:73},{x:39,y:73},{x:21,y:9},{x:57,y:9}];
+function cardsHtml(d){
+  const a=d.assinaturas, f=d.financeiro, pc=d.computador, w=d.clima;
+  const ag=d.agenda.slice(0,5).map(e=>`<div class="row"><span>${esc(e.inicio.slice(11,16))} ${esc(e.titulo)}</span><span class="muted">${e.origem==='assinatura'?'💳':''}</span></div>`).join('') || '<div class="muted">Agenda livre hoje.</div>';
+  const subs=(d.relatorio||[]).slice(0,4).map(l=>`<div class="row" style="font-size:12px"><span>${esc(l.length>90?l.slice(0,88)+'…':l)}</span></div>`).join('') + ((d.relatorio||[]).length>4?`<div class="muted">+${d.relatorio.length-4} clientes · ver Assinaturas</div>`:'') || '<div class="muted">Cadastre seus clientes em Assinaturas.</div>';
+  const pays=[...a.atrasados.map(p=>`<div class="row"><span class="hot">${esc(p.nome)}</span><span class="hot">atrasado ${ddmm(p.vencimento)}</span></div>`),
+              ...a.pagam_hoje.map(p=>`<div class="row"><span class="warn">${esc(p.nome)}</span><span class="warn">HOJE · ${money(p.valor)}</span></div>`),
+              ...a.vencendo.map(p=>`<div class="row"><span>${esc(p.nome)}</span><span>${ddmm(p.vencimento)} · ${money(p.valor)}</span></div>`)].slice(0,5).join('') || '<div class="muted">Nenhum pagamento nos próximos dias.</div>';
+  const disk=Math.max(0,...pc.discos.map(x=>x.usado_pct));
+  const cards=[
+    {id:'agenda', html:`<h4>Hoje</h4><h3>Agenda</h3>${ag}`},
+    {id:'assin', html:`<h4>Coexistence · ${a.ativos} ativos</h4><h3>Conexões dos clientes</h3>
+       <div class="row"><span>${CONN.estavel} ${a.conexoes.estavel||0}</span><span>${CONN.atencao} ${a.conexoes.atencao||0}</span><span>${CONN.caiu} ${a.conexoes.caiu||0}</span></div>${subs}`},
+    {id:'pag', html:`<h4>Assinaturas</h4><h3>Pagamentos</h3>${pays}<div class="muted" style="margin-top:6px">Recebido no mês: ${money(a.recebido_mes)} · a receber: ${money(a.a_receber_mes)}${a.renovar?` · <span class="warn">${a.renovar} a renovar</span>`:''}</div>`},
+    {id:'fin', html:`<h4>Financeiro · ${esc(f.mes)}</h4><h3>Saldo do mês</h3><div class="big ${f.saldo<0?'hot':'ok'}">${money(f.saldo)}</div>
+       <div class="row"><span>Entradas</span><b class="ok">${money(f.entradas)}</b></div><div class="row"><span>Saídas</span><b class="hot">${money(f.saidas)}</b></div>
+       ${f.a_pagar_7d.length?`<div class="muted warn">${f.a_pagar_7d.length} conta(s) a pagar em 7 dias</div>`:''}`},
+    {id:'conf', html:`<h4>Segurança</h4><h3>Aguardando sua confirmação</h3>${d.confirmacoes.slice(0,3).map(c=>`<div class="row" style="font-size:12px"><span>${esc(c.descricao)}</span></div>`).join('')||'<div class="muted">Nada pendente. Eu só executo o que você confirmar.</div>'}`},
+    {id:'pc', html:`<h4>${esc(pc.maquina||'Computador')}</h4><h3>Computador</h3>
+       <div class="row"><span>CPU</span><b>${Math.round(pc.cpu_pct)}%</b></div><div class="bar"><i style="width:${pc.cpu_pct}%"></i></div>
+       <div class="row"><span>Memória</span><b>${Math.round(pc.ram_pct)}% de ${pc.ram_total_gb} GB</b></div><div class="bar"><i style="width:${pc.ram_pct}%"></i></div>
+       <div class="row"><span>Disco mais cheio</span><b class="${disk>=90?'hot':''}">${Math.round(disk)}%</b></div>${pc.bateria?`<div class="row"><span>Bateria</span><b>${pc.bateria.pct}%</b></div>`:''}`},
+  ];
+  if (d.avisos.length) cards.push({id:'avisos', html:`<h4>Avisos</h4><h3>🔔 ${d.avisos.length} novos</h3>${d.avisos.slice(0,2).map(x=>`<div class="row" style="font-size:12px"><span class="${x.nivel==='urgente'?'hot':x.nivel==='atencao'?'warn':''}">${esc(x.texto.split('\n')[0].slice(0,110))}</span></div>`).join('')}`});
+  if (w) cards.push({id:'clima', html:`<h4>Clima · ${esc(w.cidade||'')}</h4><h3><span class="big">${Math.round(w.agora)}°</span></h3><div class="muted">mín ${Math.round(w.min)}° · máx ${Math.round(w.max)}° · chuva ${w.chuva}%</div>`});
+  if ((d.noticias||[]).length) cards.push({id:'news', html:`<h4>Notícias</h4><h3>${esc(d.noticias[0].tema)}</h3>${d.noticias.slice(0,3).map(n=>`<div class="row"><a style="color:var(--text)" target="_blank" rel="noopener noreferrer" href="${esc(n.link)}">${esc((n.titulo||'').split(' - ')[0])}</a></div>`).join('')}`});
+  return cards;
+}
+function renderCards(){
+  $('#cards').innerHTML = cardsHtml(DATA).map((c,i)=>`<div class="card" id="c_${c.id}" style="left:${POS[i].x}%;top:${POS[i].y}%">${c.html}</div>`).join('');
+  const badge=(id,n)=>{ $(id).style.display=n?'inline-block':'none'; $(id).textContent=n; };
+  const a=DATA.assinaturas;
+  badge('#ccount', DATA.confirmacoes.length);
+  badge('#scount', (a.conexoes.caiu||0)+(a.conexoes.atencao||0)+a.atrasados.length+a.pagam_hoje.length);
+  badge('#acount', DATA.avisos.length);
+  $('#navdot').className = (DATA.extensao||{}).conectada ? 'ok' : 'hot';
+  // notificação do navegador para avisos urgentes novos
+  DATA.avisos.filter(x=>x.nivel!=='info' && !seenAlerts.has(x.id)).forEach(x=>{
+    seenAlerts.add(x.id);
+    try{ if (Notification.permission==='granted') new Notification('FRIDAY', {body:x.texto.split('\n')[0]}); }catch(e){}
+  });
+}
+async function load(){ try { DATA = await api('/api/briefing'); renderCards(); } catch(e) {} }
+
+/* ---------- voz ---------- */
+let voice = null;
+function pickVoice(){ const vs = speechSynthesis.getVoices(); voice = vs.find(v=>/pt-BR/i.test(v.lang) && /Francisca|Thalita|Maria|female|Google/i.test(v.name)) || vs.find(v=>/pt/i.test(v.lang)) || null; }
+if ('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+let neuralOk = true, curAudio = null;
+const DESKTOP = location.hash.includes('desktop');
+const desk = () => (window.pywebview && window.pywebview.api) || null;
+function speaking(on){ wakePause(on); const d = desk(); if (d) d.falando(on).catch(()=>{}); }
+function ttsFetch(t){
+  return fetch('/api/voz', {method:'POST', headers:{'Content-Type':'application/json','X-Friday-Key':KEY}, body: JSON.stringify({texto:t})})
+    .then(r => { if (r.status === 503) neuralOk = false; return r.ok ? r.blob() : null; }).catch(() => { neuralOk = false; return null; });
+}
+function playBlob(blob){
+  return new Promise(res => {
+    const url = URL.createObjectURL(blob); const a = new Audio(url); curAudio = a;
+    a.onplay = () => fridayStage('falando');
+    a.onended = a.onerror = () => { URL.revokeObjectURL(url); curAudio = null; res(true); };
+    a.play().catch(() => { URL.revokeObjectURL(url); curAudio = null; res(false); });
+  });
+}
+let sayToken = 0;
+function stopSpeech(){ sayToken++; if (curAudio) { try { curAudio.pause(); } catch(e) {} curAudio = null; } try { speechSynthesis.cancel(); } catch(e) {} }
+async function say(text){
+  text = String(text || '').trim(); if (!text) return;
+  const my = ++sayToken;
+  speaking(true);
+  try {
+    if (neuralOk) {
+      // pede a voz de todas as frases ao mesmo tempo e começa a falar assim que a primeira fica pronta
+      const parts = text.match(/[^.!?]+[.!?]*\s*/g) || [text];
+      const jobs = parts.map(p => ttsFetch(p.trim()));
+      for (let i = 0; i < jobs.length; i++) {
+        const blob = await jobs[i];
+        if (my !== sayToken) break;          // foi interrompida ("Friday" no meio da fala)
+        if (!blob || !(await playBlob(blob))) { await sayBrowser(parts.slice(i).join(' ')); break; }
+      }
+    } else await sayBrowser(text);
+  } finally { if (my === sayToken) { fridayStage('pronto'); speaking(false); } }
+}
+function sayBrowser(text){
+  return new Promise(res=>{
+    $('#caption').textContent = text;
+    if (!('speechSynthesis' in window)){ setTimeout(res, 2500); return; }
+    const u = new SpeechSynthesisUtterance(text.replace(/[*#`_]/g,'')); u.lang='pt-BR'; if (voice) u.voice=voice; u.rate=1.03;
+    u.onstart=()=>fridayStage('falando');
+    u.onend=u.onerror=()=>res();
+    speechSynthesis.speak(u);
+  });
+}
+const LINE_CARD = [[/grau/,'clima'],[/agenda/i,'agenda'],[/Assinaturas|conex/,'assin'],[/pagamento|vencem|atraso|renovad/,'pag'],[/financeiro|contas? para pagar/,'fin'],[/[Cc]omputador/,'pc'],[/confirma/,'conf'],[/notícias/,'news']];
+async function briefing(){
+  try{ if (window.Notification && Notification.permission==='default') Notification.requestPermission(); }catch(e){}
+  await load(); if (!DATA) return;
+  speechSynthesis && speechSynthesis.cancel(); if (curAudio) { curAudio.pause(); curAudio = null; }
+  for (const line of DATA.fala){
+    document.querySelectorAll('.card').forEach(c=>c.classList.remove('live'));
+    const hit = LINE_CARD.find(([re])=>re.test(line)); if (hit){ const el=$('#c_'+hit[1]); el && el.classList.add('live'); }
+    await say(line);
+  }
+  document.querySelectorAll('.card').forEach(c=>c.classList.remove('live'));
+  setTimeout(()=>{$('#caption').textContent='';},2500);
+}
+$('#btnBrief').onclick = briefing;
+
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+$('#mic').onclick = () => {
+  if (!SR){ const p = prompt('Fale/escreva para a FRIDAY:'); if (p) ask(p); return; }
+  const r = new SR(); r.lang='pt-BR'; r.interimResults=false;
+  $('#mic').classList.add('on'); $('#status').textContent='OUVINDO'; targetEnergy=.6;
+  r.onresult = e => ask(e.results[0][0].transcript);
+  r.onend = () => { $('#mic').classList.remove('on'); targetEnergy=.25; $('#status').textContent='F.R.I.D.A.Y.'; };
+  r.start();
+};
+/* ---------- modo escuta: "Friday, ..." ---------- */
+function saudacao(){ const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; }
+// O reconhecimento de voz do Chrome envia o áudio para o Google enquanto a escuta está ligada.
+const WAKE = /\b(friday|fraidei|fraide|fraid|fridey)\b[,.!:]?\s*/i;
+let wakeOn = false, wakeRec = null, wakePaused = false, awaitingCmd = 0;
+try { wakeOn = localStorage.getItem('friday_wake') === '1'; } catch(e) {}
+function wakeStart(){
+  if (!SR || !wakeOn || wakePaused || wakeRec) return;
+  const r = new SR(); r.lang='pt-BR'; r.continuous=true; r.interimResults=false;
+  r.onresult = async (e) => {
+    const said = e.results[e.results.length-1][0].transcript.trim();
+    const m = said.match(WAKE);
+    if (Date.now() < awaitingCmd && !m) { awaitingCmd = 0; return ask(said); }
+    if (!m) return;
+    const cmd = said.slice(m.index + m[0].length).trim();
+    // aparece: a extensão traz a aba para a frente e o Windows ativa a janela do painel
+    api('/api/navegador/aparecer',{method:'POST'}).catch(()=>{});
+    try { window.focus(); } catch(_) {}
+    targetEnergy = 1; $('#status').textContent = 'CHAMADA';
+    const dono = (DATA && DATA.dono) || 'senhora';
+    if (cmd.length > 2) { await say(saudacao() + ', ' + dono + '.'); ask(cmd); }
+    else { await say(saudacao() + ', ' + dono + '. Em que posso ajudar?'); awaitingCmd = Date.now() + 10000; }
+  };
+  r.onend = () => { wakeRec = null; if (wakeOn && !wakePaused) setTimeout(wakeStart, 300); };
+  r.onerror = (e) => { if (e.error === 'not-allowed') { wakeOn = false; wakeUi(); toast('Permita o microfone para a escuta funcionar.'); } };
+  wakeRec = r;
+  try { r.start(); } catch(_) { wakeRec = null; }
+}
+function wakeStop(){ if (wakeRec) { try { wakeRec.onend = null; wakeRec.stop(); } catch(_) {} wakeRec = null; } }
+function wakePause(p){ wakePaused = p; if (p) wakeStop(); else setTimeout(wakeStart, 400); }
+function wakeUi(){ $('#btnWake').classList.toggle('on', wakeOn); $('#btnWake').textContent = wakeOn ? '👂 Escutando' : '👂 Escuta'; }
+$('#btnWake').onclick = () => {
+  if (!SR) { toast('Use o Chrome ou o Edge para a escuta por voz.'); return; }
+  wakeOn = !wakeOn; try { localStorage.setItem('friday_wake', wakeOn ? '1' : '0'); } catch(e) {}
+  wakeUi(); if (wakeOn) { toast('Diga "Friday" e o que precisa. O áudio é processado pelo reconhecimento de voz do Chrome.'); wakeStart(); } else wakeStop();
+};
+if (!DESKTOP) {
+  wakeUi(); if (wakeOn) wakeStart();
+  $('#mic').onclick = ((orig) => () => { wakePause(true); orig(); setTimeout(()=>wakePause(false), 8000); })($('#mic').onclick);
+}
+
+let listening = false, convoUntil = 0;
+const FIM = /^(obrigad[ao]|valeu|só isso|so isso|era só isso|pode ir|tchau|até mais|ate mais|nada não|nada nao)\b/i;
+async function deskListen(followup = false){
+  const d = desk(); if (!d || listening) return;
+  listening = true;
+  $('#mic').classList.add('on'); fridayStage('ouvindo', followup ? 'Pode continuar, estou ouvindo' : '');
+  let r; try { r = await d.ouvir(followup ? 6 : 7); } catch(e) { r = {erro: String(e)}; }
+  listening = false;
+  $('#mic').classList.remove('on'); fridayStage('pronto');
+  if (r.erro) return followup ? null : say('Não consegui usar o microfone: ' + r.erro);
+  const t = (r.texto || '').trim();
+  if (!t) { convoUntil = 0; return followup ? null : say('Não ouvi nada. Pode repetir?'); }
+  if (FIM.test(t)) { convoUntil = 0; return say('Por nada, ' + ((DATA && DATA.dono) || 'senhora') + '.'); }
+  convoUntil = Date.now() + 60000;
+  return ask(t, true);
+}
+window.fridayWake = async (texto) => {
+  stopSpeech();                              // "Friday" no meio da fala: ela para e escuta
+  fridayStage('ouvindo', 'Chamada');
+  if (Date.now() < convoUntil && !(texto && texto.replace(/\bfriday\b[,.!]?/i,'').trim().length > 2)) { return deskListen(); }
+  const dono = (DATA && DATA.dono) || 'senhora';
+  if (texto && texto.replace(/\bfriday\b[,.!]?/i, '').trim().length > 2) {
+    const cmd = texto.replace(/^\s*(hey\s+)?(friday|fraidei|fraide|fridey)\b[,.!:]?\s*/i, '');
+    if (Date.now() > convoUntil) say(saudacao() + ', ' + dono + '.');   // cumprimenta enquanto já pensa no pedido
+    convoUntil = Date.now() + 60000;
+    return ask(cmd, true);
+  }
+  await say(saudacao() + ', ' + dono + '. Em que posso ajudar?');
+  return deskListen();
+};
+if (DESKTOP) {
+  $('#btnWake').style.display = 'none';
+  $('#btnVoz').style.display = ''; $('#btnVoz').onclick = cadastrarVoz;
+  $('#mic').onclick = deskListen;
+  window.addEventListener('pywebviewready', async () => {
+    try { const k = await desk().chave(); if (k) { KEY = k; try{localStorage.setItem('friday_key',KEY)}catch(e){}; $('#login').style.display='none'; load(); } } catch(e) {}
+    try { const st = await desk().escuta_status(); if (!st.ok && st.erro) setTimeout(async()=>{ const s2 = await desk().escuta_status(); if (!s2.ok && s2.erro) toast('Escuta por voz: ' + s2.erro); }, 4000); } catch(e) {}
+  });
+}
+$('#mic').oncontextmenu = e => { e.preventDefault(); const p = prompt('Escreva para a FRIDAY:'); if (p) ask(p); };
+const FRASES_VOZ = ['Friday, bom dia, aqui é a sua dona falando com você.',
+  'Friday, como estão as assinaturas e as conexões dos meus clientes hoje?',
+  'Friday, abre a minha agenda e me diz os compromissos desta semana.'];
+async function cadastrarVoz(){
+  const d = desk(); if (!d) return toast('O cadastro de voz funciona no aplicativo da FRIDAY.');
+  const st = await d.voz_status();
+  if (!st.modelo) return say('Falta instalar o reconhecimento de voz. Rode o INSTALAR_VOZ no PowerShell.');
+  drawer(true); $('#dtitle').textContent='Minha voz'; $('#tabs').innerHTML='';
+  const show = (i, msg='') => $('#list').innerHTML = `<div class="item"><div class="muted">Frase ${i+1} de 3 — leia em voz alta, no seu jeito normal:</div>
+    <div style="font-size:20px;margin:12px 0">“${esc(FRASES_VOZ[i])}”</div><div class="muted">${esc(msg)}</div></div>
+    <div class="item muted">A impressão da sua voz fica só neste computador. Depois do cadastro, ela só atende quando reconhecer a senhora.</div>`;
+  await say('Vamos cadastrar a sua voz. Leia em voz alta as três frases que vou mostrar na tela.');
+  for (let i = 0, tent = 0; i < FRASES_VOZ.length; ) {
+    show(i, 'Pode falar agora.'); await say(`Frase ${i+1}.`);
+    fridayStage('ouvindo', `Gravando a frase ${i+1}`);
+    const r = await d.voz_amostra(); fridayStage('pronto');
+    if (r.ok) { i++; tent = 0; continue; }
+    if (++tent >= 3) return say('Não consegui gravar agora. Vamos tentar mais tarde.');
+    await say('Não deu certo: ' + r.erro + '. Vamos de novo.');
+  }
+  const fim = await d.voz_salvar();
+  $('#list').innerHTML = `<div class="item">${fim.ok ? '✅ Voz cadastrada.' : '⚠ ' + esc(fim.erro)}</div>
+    <div class="acts"><button onclick="cadastrarVoz()">Cadastrar de novo</button><button onclick="apagarVoz()">Apagar minha voz</button></div>`;
+  return say(fim.ok ? 'Pronto. Agora eu só atendo à sua voz.' : 'Não consegui salvar: ' + fim.erro);
+}
+async function apagarVoz(){ const d = desk(); if (!d) return; await d.voz_apagar(); toast('Voz apagada: ela volta a atender qualquer voz.'); }
+async function ask(q, porVoz = false){
+  const ql=q.toLowerCase().trim();
+  if (/(cadastr\w* (a )?minha voz|reconhecer minha voz|aprend\w* (a )?minha voz)/.test(ql)) return cadastrarVoz();
+  if (/^(nova conversa|novo assunto|esquece (a|essa) conversa|começa do zero|comeca do zero)/.test(ql)) {
+    await api('/api/conversa/nova',{method:'POST'}); return say('Certo, começando do zero.');
+  }
+  $('#caption').textContent = '“'+q+'”';
+  if (/^(bom dia|boa tarde|boa noite|briefing|resumo do dia)/.test(ql)) return briefing();
+  // confirmação por voz: "confirmo", "confirmar 3", "recusar"
+  const m = ql.match(/^(confirm\w*|pode fazer|sim,? pode)\s*(\d+)?/);
+  if (m){ const pend=(await api('/api/acoes')).pendentes; const alvo = m[2]? pend.find(x=>x.id==m[2]) : (pend.length===1?pend[0]:null);
+    if (!alvo) { openConf(); return say(pend.length? 'Tenho mais de uma ação pendente. Diga confirmar e o número, ou toque na tela.' : 'Não há nada esperando confirmação.'); }
+    const r = await api(`/api/acoes/${alvo.id}/confirmar`,{method:'POST'}); load(); return say(r.ok? 'Feito. ' + String(r.resultado||'').split('\n')[0] : (r.erro||r.resultado)); }
+  if (/^(recus|cancel|não faça|nao faca)/.test(ql)){ const pend=(await api('/api/acoes')).pendentes; for (const p of pend) await api(`/api/acoes/${p.id}/recusar`,{method:'POST'}); load(); return say('Cancelado.'); }
+  resetSteps(); fridayStage('pensando');
+  const rid = Math.random().toString(36).slice(2);
+  let polling = true;
+  (async function poll(){
+    while (polling) {
+      await new Promise(r=>setTimeout(r, 350));
+      if (!polling) break;
+      try { const p = await api('/api/progresso/'+rid); if (polling && p.etapa) fridayStage(p.etapa, p.texto); } catch(e) {}
+    }
+  })();
+  try {
+    const r = await api('/api/perguntar',{method:'POST',body:JSON.stringify({pergunta:q, rid})}).finally(()=>{ polling = false; });
+    if (r.erro && !r.resposta) fridayStage('erro');
+    const [fala, ...resto] = String(r.resposta||'').split(/\n-{3,}\n/);
+    const longo = resto.join('\n---\n') || (fala.length>420 ? fala : '');
+    if (longo || (r.acoes||[]).length) showAnswer(q, r);
+    if ((r.acoes||[]).length) load();
+    await say(longo && fala.length>420 ? fala.split(/(?<=[.!?])\s/).slice(0,2).join(' ') + ' Deixei os detalhes na tela.' : fala);
+    // conversa contínua: continua ouvindo a resposta dela, sem precisar dizer "Friday" de novo
+    if (porVoz && DESKTOP) deskListen(true);
+  } catch(e){ polling = false; fridayStage('erro', 'Não consegui falar com o servidor'); setTimeout(()=>fridayStage('pronto'), 3000); }
+  setTimeout(()=>{ if (!listening) $('#passos').innerHTML=''; }, 8000);
+}
+function md(t){ // markdown simples e seguro
+  return esc(t).replace(/```(\w*)\n([\s\S]*?)```/g,(_,l,c)=>`<pre style="background:#020c20;border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto;font-size:12px">${c}</pre>`)
+    .replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
+}
+function showAnswer(q, r){
+  drawer(true); $('#dtitle').textContent='FRIDAY'; $('#tabs').innerHTML='';
+  $('#list').innerHTML = `<div class="item"><div class="muted">Você: ${esc(q)}</div><div style="margin-top:8px">${md(r.resposta)}</div>
+    ${(r.ferramentas||[]).length?`<div class="muted" style="margin-top:8px">consultei: ${esc([...new Set(r.ferramentas)].join(', '))}</div>`:''}</div>
+    ${(r.acoes||[]).map(a=>`<div class="item"><b>Aguardando sua confirmação</b><div>${esc(a.descricao)}</div><div class="acts" style="margin-top:8px">
+      <button onclick="confirmAct(${a.id})">✅ Confirmar</button><button onclick="rejectAct(${a.id})">✕ Recusar</button><button onclick="openConf()">ver detalhes</button></div></div>`).join('')}`;
+}
+
+/* ---------- gaveta ---------- */
+function drawer(open){ $('#drawer').classList.toggle('open', open); document.body.classList.toggle('dopen', open); }
+
+async function openConf(){
+  drawer(true); $('#dtitle').textContent='CONFIRMAÇÕES'; $('#tabs').innerHTML='';
+  const d = await api('/api/acoes');
+  $('#list').innerHTML = `<div class="muted">Eu só executo depois que você confirmar. Leia com atenção, principalmente comandos e arquivos.</div>` +
+    (d.pendentes.map(a=>`<div class="item"><b>#${a.id} · ${esc(a.descricao)}</b>
+      ${a.tipo==='executar_comando'?`<pre style="background:#020c20;padding:8px;border-radius:6px;white-space:pre-wrap">${esc(a.params.comando)}</pre>`:''}
+      ${a.tipo==='escrever_arquivo'?`<details><summary>ver conteúdo</summary><pre style="background:#020c20;padding:8px;border-radius:6px;max-height:300px;overflow:auto">${esc(a.params.conteudo)}</pre></details>`:''}
+      <div class="muted">pedido há ${ago(a.ts)} · expira em 30 min</div>
+      <div class="acts" style="margin-top:8px"><button onclick="confirmAct(${a.id})">✅ Confirmar</button><button onclick="rejectAct(${a.id})">✕ Recusar</button></div></div>`).join('') || '<p class="muted">Nada pendente.</p>') +
+    `<div class="item"><b>Histórico</b>${d.historico.slice(0,15).map(h=>`<div class="row" style="font-size:12px"><span>${esc(h.descricao)}</span><span class="${h.status==='executada'?'ok':h.status==='falhou'?'hot':'muted'}">${esc(h.status)}</span></div>`).join('')}</div>`;
+}
+async function confirmAct(id){ const r=await api(`/api/acoes/${id}/confirmar`,{method:'POST'}); toast(r.ok?'Executado ✅':(r.erro||r.resultado)); if(r.resultado && String(r.resultado).length>80) { drawer(true); $('#list').innerHTML=`<div class="item"><b>Resultado</b><pre style="white-space:pre-wrap">${esc(r.resultado)}</pre></div>`; } else openConf(); load(); }
+async function rejectAct(id){ await api(`/api/acoes/${id}/recusar`,{method:'POST'}); openConf(); load(); }
+$('#btnConf').onclick = openConf;
+
+/* assinaturas */
+async function openSubs(){
+  drawer(true); $('#dtitle').textContent='ASSINATURAS COEXISTENCE';
+  $('#tabs').innerHTML = `<button onclick="newSub()">+ novo cliente</button><button onclick="openD1()">conexões no Cloudflare</button>`;
+  const d = await api('/api/assinaturas'); const r=d.resumo;
+  $('#list').innerHTML = `<div class="item"><div class="row"><span>Clientes ativos</span><b>${r.ativos}</b></div><div class="row"><span>Receita mensal</span><b>${money(r.mrr)}</b></div>
+    <div class="row"><span>Recebido no mês</span><b class="ok">${money(r.recebido_mes)}</b></div><div class="row"><span>A receber no mês</span><b>${money(r.a_receber_mes)}</b></div>
+    <div class="row"><span>Em atraso</span><b class="hot">${r.inadimplentes} · ${money(r.valor_atrasado)}</b></div></div>` +
+    (d.assinantes.map(a=>`<div class="item" style="cursor:pointer" onclick="openSub(${a.id})"><b>${esc(a.nome)}</b>${a.contato?`<span class="tag">${esc(a.contato)}</span>`:''}<span class="tag">${esc(a.status)}</span>
+      <div class="row"><span>${CONN[a.conexao]||esc(a.conexao)}</span><span>${money(a.valor)}/mês · dia ${a.dia_vencimento}</span></div>
+      <div class="muted">${a.atrasadas?`<span class="hot">${a.atrasadas} em atraso (${money(a.valor_atrasado)})</span> · `:''}próximo pagamento: ${ddmm(a.proximo_venc)} · checado há ${ago(a.conexao_checada_em)}</div>
+      ${a.conexao!=='estavel'&&a.conexao_detalhe?`<div class="muted">${esc(a.conexao_detalhe)}</div>`:''}</div>`).join('') || '<p class="muted">Nenhum cliente cadastrado ainda.</p>');
+}
+async function openD1(){
+  $('#dtitle').textContent='CONEXÕES DO EMBEDDED SIGNUP';
+  $('#tabs').innerHTML = `<button onclick="openSubs()">← clientes</button>`;
+  const d = await api('/api/assinaturas/conexoes');
+  if (!d.configurado){ $('#list').innerHTML='<p class="muted">Preencha CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID e CLOUDFLARE_D1_DATABASE_ID no .env.</p>'; return; }
+  if (d.erro){ $('#list').innerHTML=`<p class="hot">${esc(d.erro)}</p>`; return; }
+  window._d1 = d.conexoes;
+  $('#list').innerHTML = `<div class="muted">Conexões gravadas pelo seu Worker. Ligue cada uma ao cliente para eu monitorar.</div>` + d.conexoes.map((c,i)=>`<div class="item">
+    <div class="row"><b>WABA ${esc(c.waba_id)}</b><span class="${c.status==='connected'?'ok':'hot'}">${esc(c.status)}</span></div>
+    <div class="muted">número (ID): ${esc(c.phone_number_id||'—')} · atualizado ${esc(c.updated_at||'')}${c.token_expires_at?` · token expira ${esc(c.token_expires_at)}`:''}</div>
+    ${c.last_error?`<div class="muted hot">${esc(String(c.last_error).slice(0,160))}</div>`:''}
+    <div class="acts" style="margin-top:6px">${c.cliente?`<span class="tag ok">ligado a ${esc(c.cliente)}</span>`:`<button onclick="newSubFromD1(${i})">criar cliente com esta conexão</button>`}</div></div>`).join('') || '<p class="muted">Nenhuma conexão encontrada.</p>';
+}
+function newSubFromD1(i){ const c=window._d1[i]; newSub(); $('#s_waba').value=c.waba_id||''; $('#s_pnid').value=c.phone_number_id||''; }
+function subForm(a={}){
+  return `${inp('s_nome','Escritório / cliente',a.nome||'')}${inp('s_contato','Nome do responsável (ex.: Dra. Ana)',a.contato||'')}${inp('s_tel','WhatsApp do responsável (para cobrança)',a.telefone||'')}
+    ${inp('s_plano','Plano',a.plano||'Coexistence Mensal')}${inp('s_valor','Valor mensal (R$)',a.valor??'')}${inp('s_dia','Dia do pagamento (1-31)',a.dia_vencimento||'10')}
+    <div class="muted" style="margin-top:6px">Onde está a extensão (preencha o que tiver):</div>
+    ${inp('s_waba','WABA ID do cliente (vem do Embedded Signup)',a.waba_id||'')}${inp('s_pnid','Phone Number ID',a.phone_number_id||'')}
+    <details><summary class="muted">avançado</summary>${inp('s_url','URL própria (se o cliente tiver uma)',a.url||'')}${inp('s_worker','Worker próprio (vazio = o Worker padrão do .env)',a.worker||'')}${inp('s_pages','Projeto no Cloudflare Pages',a.pages_projeto||'')}</details>${inp('s_notas','Observações',a.notas||'')}`;
+}
+const subBody = () => ({nome:$('#s_nome').value,contato:$('#s_contato').value,telefone:$('#s_tel').value,plano:$('#s_plano').value,
+  valor:parseFloat(($('#s_valor').value||'0').replace(',','.')),dia_vencimento:parseInt($('#s_dia').value||'10'),url:$('#s_url').value,worker:$('#s_worker').value,
+  pages_projeto:$('#s_pages').value,phone_number_id:$('#s_pnid').value,waba_id:$('#s_waba').value,notas:$('#s_notas').value});
+function newSub(){ $('#list').innerHTML = `<div class="item"><b>Novo cliente</b>${subForm()}<div class="acts"><button onclick="saveSub()">Salvar</button><button onclick="openSubs()">Cancelar</button></div></div>`; }
+async function saveSub(id){
+  try{ await api('/api/assinaturas'+(id?'/'+id:''),{method:'POST',body:JSON.stringify(subBody())}); toast('Salvo'); id?openSub(id):openSubs(); load(); }catch(e){ toast('Erro ao salvar'); }
+}
+async function openSub(id){
+  const a = await api('/api/assinaturas/'+id);
+  $('#dtitle').textContent=a.nome.toUpperCase();
+  $('#tabs').innerHTML = `<button onclick="openSubs()">← clientes</button><button onclick="checkSub(${id})">checar conexão agora</button><button onclick="editSub(${id})">editar</button>`;
+  $('#list').innerHTML = `<div class="item"><div class="row"><span>Conexão</span><b>${CONN[a.conexao]||a.conexao}</b></div><div class="muted">${esc(a.conexao_detalhe||'')} · checado há ${ago(a.conexao_checada_em)}</div>
+    <div class="row"><span>Plano</span><b>${esc(a.plano||'—')} · ${money(a.valor)}</b></div><div class="row"><span>Pagamento todo dia</span><b>${a.dia_vencimento}</b></div>
+    ${a.url?`<div class="row"><span>Página</span><a style="color:var(--cyan)" target="_blank" rel="noopener noreferrer" href="${esc(a.url)}">${esc(a.url)}</a></div>`:''}
+    ${a.waba_id?`<div class="row"><span>WABA</span><b>${esc(a.waba_id)}</b></div>`:''}${a.worker?`<div class="row"><span>Worker</span><b>${esc(a.worker)}</b></div>`:''}${a.pages_projeto?`<div class="row"><span>Pages</span><b>${esc(a.pages_projeto)}</b></div>`:''}
+    <div class="acts" style="margin-top:8px">Status: <select onchange="updSub(${id},{status:this.value})">${['ativo','suspenso','cancelado'].map(s=>`<option ${s===a.status?'selected':''}>${s}</option>`).join('')}</select></div></div>
+    <div class="item"><b>Mensalidades</b>${a.cobrancas.map(c=>`<div class="row"><span>${c.competencia} · vence ${ddmm(c.vencimento)}</span>
+      <span class="${c.status==='paga'?'ok':c.status==='atrasada'?'hot':''}">${c.status} · ${money(c.valor)}${c.status==='paga'?(c.renovada?' · renovada ✅':' · <span class="warn">renovar</span>'):''}</span></div>
+      <div class="acts">${c.status!=='paga'?`<button onclick="pay(${c.id},${id})">registrar pagamento</button><button onclick="bill(${c.id})">📲 cobrar pelo WhatsApp</button>`:''}${c.status==='paga'&&!c.renovada?`<button onclick="renewed(${c.id},${id})">marcar como renovada</button>`:''}</div>`).join('')||'<div class="muted">Sem mensalidades.</div>'}</div>
+    <div class="item"><b>Histórico da conexão</b>${a.eventos.map(e=>`<div class="row" style="font-size:12px"><span>${esc(e.tipo)}</span><span class="muted">${new Date(e.ts*1000).toLocaleString('pt-BR')}</span></div>`).join('')||'<div class="muted">Nenhuma mudança registrada.</div>'}</div>`;
+}
+async function editSub(id){ const a = await api('/api/assinaturas/'+id); $('#list').innerHTML = `<div class="item"><b>Editar</b>${subForm(a)}<div class="acts"><button onclick="saveSub(${id})">Salvar</button><button onclick="openSub(${id})">Cancelar</button></div></div>`; }
+async function updSub(id,data){ await api('/api/assinaturas/'+id,{method:'POST',body:JSON.stringify(data)}); toast('Atualizado'); load(); }
+async function checkSub(id){ toast('Checando...'); const r=await api('/api/assinaturas/'+id+'/checar',{method:'POST'}); toast('Conexão: '+r.conexao); openSub(id); load(); }
+async function pay(cid,id){ const m=prompt('Forma de pagamento (pix, boleto, cartão...)','pix'); if(m===null) return; await api('/api/cobrancas/'+cid+'/pagar',{method:'POST',body:JSON.stringify({metodo:m})}); toast('Pagamento registrado 💰 — lembre de renovar'); openSub(id); load(); }
+async function renewed(cid,id){ await api('/api/cobrancas/'+cid+'/renovada',{method:'POST'}); toast('Renovação registrada'); openSub(id); load(); }
+async function bill(cid){ const w=window.open('about:blank','_blank'); const r=await api('/api/cobrancas/'+cid+'/mensagem'); try{await navigator.clipboard.writeText(r.texto)}catch(e){}; if(r.link&&w) w.location=r.link; else { w&&w.close(); prompt('Copie a mensagem:', r.texto); } }
+$('#btnSubs').onclick = openSubs;
+
+/* agenda */
+async function openAgenda(){
+  drawer(true); $('#dtitle').textContent='AGENDA'; $('#tabs').innerHTML=`<button onclick="newEv()">+ compromisso</button><button onclick="syncIcs()">sincronizar Google Agenda</button>`;
+  const ev = await api('/api/agenda?dias=14'); let last='';
+  $('#list').innerHTML = ev.map(e=>{ const d=e.inicio.slice(0,10); const h = d!==last ? `<div class="muted" style="margin-top:12px">${new Date(d+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'})}</div>` : ''; last=d;
+    return h+`<div class="item"><div class="row"><b>${esc(e.inicio.slice(11,16))} ${esc(e.titulo)}</b><span class="tag">${esc(e.origem)}</span></div>${e.local?`<div class="muted">${esc(e.local)}</div>`:''}
+      ${e.id&&e.origem==='friday'?`<div class="acts"><button onclick="delEv(${e.id})">apagar</button></div>`:''}</div>`; }).join('') || '<p class="muted">Nada nos próximos 14 dias.</p>';
+}
+function newEv(){ $('#list').innerHTML=`<div class="item"><b>Novo compromisso</b>${inp('e_t','Título')}${inp('e_i','Início','', 'datetime-local')}${inp('e_l','Local / link')}${inp('e_r','Lembrar quantos minutos antes','30','number')}
+  <div class="acts"><button onclick="saveEv()">Salvar</button><button onclick="openAgenda()">Cancelar</button></div></div>`; }
+async function saveEv(){ try{ await api('/api/agenda',{method:'POST',body:JSON.stringify({titulo:$('#e_t').value,inicio:$('#e_i').value,local:$('#e_l').value,lembrete_min:parseInt($('#e_r').value||'30')})}); toast('Compromisso salvo'); openAgenda(); load(); }catch(e){ toast('Erro'); } }
+async function delEv(id){ await api('/api/agenda/'+id+'/apagar',{method:'POST'}); openAgenda(); load(); }
+async function syncIcs(){ const r=await api('/api/agenda/sincronizar',{method:'POST'}); toast(r.eventos? r.eventos+' eventos sincronizados' : 'Configure AGENDA_ICS_URLS no .env'); openAgenda(); }
+$('#btnAgenda').onclick = openAgenda;
+
+/* financeiro */
+async function openFin(){
+  drawer(true); $('#dtitle').textContent='FINANCEIRO'; $('#tabs').innerHTML=`<button onclick="newLanc('entrada')">+ entrada</button><button onclick="newLanc('saida')">+ saída / conta</button><button onclick="importCsv()">importar extrato CSV</button>`;
+  const f = await api('/api/financeiro');
+  $('#list').innerHTML = `<div class="item"><div class="row"><span>Entradas</span><b class="ok">${money(f.entradas)}</b></div><div class="row"><span>Saídas</span><b class="hot">${money(f.saidas)}</b></div>
+    <div class="row"><span>Saldo do mês</span><b>${money(f.saldo)}</b></div><div class="row"><span>A receber</span><b>${money(f.a_receber)}</b></div></div>
+    ${f.a_pagar_7d.length?`<div class="item"><b>Contas a pagar (7 dias)</b>${f.a_pagar_7d.map(l=>`<div class="row"><span>${esc(l.descricao)} · vence ${ddmm(l.vencimento)}</span><span>${money(l.valor)} <button onclick="payLanc(${l.id})">pagar</button></span></div>`).join('')}</div>`:''}
+    ${f.categorias.length?`<div class="item"><b>Gastos por categoria</b>${f.categorias.map(c=>`<div class="row"><span>${esc(c.categoria)}</span><b>${money(c.total)}</b></div>`).join('')}</div>`:''}
+    <div class="item"><b>Últimos lançamentos</b>${f.ultimos.map(l=>`<div class="row" style="font-size:13px"><span>${ddmm(l.data||l.vencimento)} ${esc(l.descricao)}${l.pago?'':' <span class="warn">(a pagar)</span>'}</span><span class="${l.tipo==='entrada'?'ok':'hot'}">${l.tipo==='entrada'?'+':'−'} ${money(l.valor)}</span></div>`).join('')||'<div class="muted">Nenhum lançamento.</div>'}</div>`;
+}
+function newLanc(tipo){ $('#list').innerHTML=`<div class="item"><b>${tipo==='entrada'?'Nova entrada':'Nova saída / conta a pagar'}</b>${inp('f_d','Descrição')}${inp('f_v','Valor (R$)')}${inp('f_c','Categoria (ex.: Ferramentas, Impostos, Pessoal)')}
+  ${tipo==='saida'?`<div class="muted">Se ainda vai pagar, preencha o vencimento:</div>${inp('f_venc','Vencimento','','date')}`:''}
+  <div class="acts"><button onclick="saveLanc('${tipo}')">Salvar</button><button onclick="openFin()">Cancelar</button></div></div>`; }
+async function saveLanc(tipo){ const venc=$('#f_venc')?$('#f_venc').value:''; try{ await api('/api/financeiro',{method:'POST',body:JSON.stringify({tipo,descricao:$('#f_d').value,valor:$('#f_v').value,categoria:$('#f_c').value,vencimento:venc||null,pago:!venc})}); toast('Lançado'); openFin(); load(); }catch(e){ toast('Erro'); } }
+async function payLanc(id){ await api('/api/financeiro/'+id+'/pagar',{method:'POST'}); openFin(); load(); }
+function importCsv(){ $('#list').innerHTML=`<div class="item"><b>Importar extrato</b><div class="muted">Cole o CSV do banco com colunas: data;descrição;valor (negativo = saída).</div><textarea id="csv" style="width:100%;min-height:200px;background:#020c20;color:var(--text);border:1px solid var(--line);border-radius:8px"></textarea><div class="acts"><button onclick="doCsv()">Importar</button></div></div>`; }
+async function doCsv(){ const r=await api('/api/financeiro/importar',{method:'POST',body:JSON.stringify({csv:$('#csv').value})}); toast(r.importados+' lançamentos importados'); openFin(); load(); }
+$('#btnFin').onclick = openFin;
+
+/* computador */
+async function openPc(){
+  drawer(true); $('#dtitle').textContent='COMPUTADOR'; $('#tabs').innerHTML=`<button onclick="openPc()">atualizar</button>`;
+  const p = await api('/api/computador');
+  $('#list').innerHTML = `<div class="item"><div class="row"><span>Sistema</span><b>${esc(p.sistema)}</b></div><div class="row"><span>Ligado há</span><b>${p.ligado_ha_h} h</b></div>
+    <div class="row"><span>CPU (${p.nucleos} núcleos)</span><b>${Math.round(p.cpu_pct)}%</b></div><div class="row"><span>Memória</span><b>${Math.round(p.ram_pct)}% · livre ${p.ram_livre_gb} GB</b></div>
+    ${p.rede?`<div class="row"><span>Rede</span><b>↓ ${p.rede.down_kbps} KB/s · ↑ ${p.rede.up_kbps} KB/s</b></div>`:''}${p.bateria?`<div class="row"><span>Bateria</span><b>${p.bateria.pct}% ${p.bateria.na_tomada?'(na tomada)':''}</b></div>`:''}</div>
+    <div class="item"><b>Discos</b>${p.discos.map(d=>`<div class="row"><span>${esc(d.unidade)}</span><b class="${d.usado_pct>=90?'hot':''}">${d.usado_pct}% · livre ${d.livre_gb} GB</b></div><div class="bar"><i style="width:${d.usado_pct}%"></i></div>`).join('')}</div>
+    <div class="item"><b>Programas que mais usam memória</b>${p.top_programas.map(x=>`<div class="row"><span>${esc(x.nome)}</span><b>${x.mem_mb} MB</b></div>`).join('')}</div>`;
+}
+$('#btnPc').onclick = openPc;
+
+/* navegador (extensão do Chrome) */
+async function openNav(){
+  drawer(true); $('#dtitle').textContent='NAVEGADOR (CHROME)'; $('#tabs').innerHTML=`<button onclick="openNav()">atualizar</button>`;
+  const r = await api('/api/navegador/abas');
+  if (r.erro){ $('#list').innerHTML = `<div class="item"><b>Extensão desconectada</b><div class="muted" style="margin-top:6px">${esc(r.erro)}</div>
+    <div class="muted" style="margin-top:8px">Instale a extensão da pasta <b>extensao_chrome</b> (chrome://extensions → Modo do desenvolvedor → Carregar sem compactação) e cole a EXTENSION_KEY do .env nas opções dela.</div></div>`; return; }
+  $('#list').innerHTML = `<div class="muted">Ler é livre. Abrir, fechar, clicar e preencher sempre pedem a sua confirmação.</div>` + r.abas.map(t=>`<div class="item">
+    <div class="row"><b>${esc(t.titulo||'(sem título)')}</b>${t.ativa?'<span class="tag ok">ativa</span>':''}</div><div class="muted">${esc(t.url)}</div>
+    <div class="acts" style="margin-top:6px"><button onclick="readTab(${t.id})">ler</button><button onclick="propose('focar_aba',{id:${t.id}})">trazer para frente</button><button onclick="propose('fechar_aba',{id:${t.id}})">fechar</button></div></div>`).join('');
+}
+async function readTab(id){
+  const r = await api('/api/navegador/aba?id='+id);
+  $('#list').innerHTML = r.erro ? `<p class="hot">${esc(r.erro)}</p>` : `<div class="item"><b>${esc(r.titulo)}</b><div class="muted">${esc(r.url)}</div>
+    <div class="muted" style="margin-top:8px">Botões e campos: ${(r.elementos||[]).slice(0,30).map(e=>esc(e.texto)).join(' · ')}</div>
+    <pre style="white-space:pre-wrap;max-height:55vh;overflow:auto;background:#020c20;padding:8px;border-radius:8px">${esc((r.texto||'').slice(0,6000))}</pre></div>`;
+  $('#tabs').innerHTML = `<button onclick="openNav()">← abas</button>`;
+}
+async function propose(tipo, params){ await api('/api/acoes/propor',{method:'POST',body:JSON.stringify({tipo,params})}); openConf(); load(); }
+$('#btnNav').onclick = openNav;
+
+/* avisos */
+async function openAvisos(){
+  drawer(true); $('#dtitle').textContent='AVISOS'; $('#tabs').innerHTML=`<button onclick="readAll()">marcar todos como lidos</button><button onclick="openAvisos(true)">ver todos</button>`;
+  const av = await api('/api/avisos'+(arguments[0]?'?todos=true':''));
+  $('#list').innerHTML = av.map(a=>`<div class="item"><span class="tag ${a.nivel==='urgente'?'hot':a.nivel==='atencao'?'warn':''}">${esc(a.nivel)}</span><span class="tag">${esc(a.tipo)}</span><span class="muted"> ${ago(a.ts)}</span><div style="margin-top:6px">${esc(a.texto).replace(/\n/g,'<br>')}</div></div>`).join('') || '<p class="muted">Sem avisos novos.</p>';
+}
+async function readAll(){ await api('/api/avisos/lidos',{method:'POST',body:'{}'}); openAvisos(); load(); }
+$('#btnAvisos').onclick = ()=>openAvisos();
+
+/* conhecimento */
+$('#btnKb').onclick = async ()=>{
+  drawer(true); $('#dtitle').textContent='BASE DE CONHECIMENTO'; $('#tabs').innerHTML='';
+  const k = await api('/api/conhecimento');
+  $('#list').innerHTML = `<div class="item"><div class="muted">Tudo o que entrar aqui a FRIDAY usa para responder. Coloque arquivos .txt, .md ou .pdf na pasta <b>conhecimento</b> ou diga “FRIDAY, aprenda que...”.</div>
+    ${inp('kbt','Título (ex.: Preço do plano mensal)')}<textarea id="kbc" placeholder="Conteúdo" style="width:100%;min-height:90px;background:#020c20;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px"></textarea>
+    <div class="acts"><button onclick="kbSave()">Ensinar</button><button onclick="kbSync()">Reler pasta</button></div></div>
+    <div class="item"><b>O que eu já sei</b>${Object.entries(k.categorias).map(([c,n])=>`<div class="row"><span>${esc(c)}</span><b>${n} trechos</b></div>`).join('')||'<div class="muted">Base vazia.</div>'}</div>
+    <div class="item">${inp('kbq','Buscar na base...')}<div id="kbr"></div></div>`;
+  $('#kbq').onkeydown = e => { if (e.key==='Enter') kbFind(); };
+};
+async function kbSave(){ const r=await api('/api/conhecimento',{method:'POST',body:JSON.stringify({titulo:$('#kbt').value,conteudo:$('#kbc').value})}); toast(r.ok?'Aprendido ✅':'Erro'); $('#btnKb').onclick(); }
+async function kbSync(){ const r=await api('/api/conhecimento/sincronizar',{method:'POST'}); toast(`${r.arquivos} arquivos, ${r.trechos_novos} trechos novos`); $('#btnKb').onclick(); }
+async function kbFind(){ const r=await api('/api/conhecimento?q='+encodeURIComponent($('#kbq').value)); $('#kbr').innerHTML=r.resultados.map(h=>`<div class="msg in"><b>${esc(h.title)}</b> <span class="tag">${esc(h.category)}</span><div>${esc(h.body.slice(0,500))}</div></div>`).join('')||'<div class="muted">Nada encontrado.</div>'; }
+
+if (KEY) load(); else if (!DESKTOP) $('#login').style.display='flex';
+else setTimeout(()=>{ if (!KEY) $('#login').style.display='flex'; }, 5000);
+setInterval(load, 30000);
+</script>
+</body>
+</html>
