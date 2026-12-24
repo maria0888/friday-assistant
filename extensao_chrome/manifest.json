@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "FRIDAY — Syntax",
+  "version": "1.0.0",
+  "description": "Deixa a FRIDAY (no seu computador) ler e, com a sua confirmação, agir nas abas do Chrome.",
+  "minimum_chrome_version": "116",
+  "permissions": ["tabs", "scripting", "storage", "alarms"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js" },
+  "options_page": "options.html",
+  "action": { "default_title": "FRIDAY", "default_popup": "options.html" }
+}
